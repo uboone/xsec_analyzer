@@ -203,6 +203,7 @@ void UniverseMaker::build_universes(
   this->prepare_universes( wh );
 
   int treenumber = -1;
+  bool first = true;
   for ( long long entry = 0; entry < input_chain_.GetEntries(); ++entry ) {
     // Load the TTree for the current TChain entry
     input_chain_.LoadTree( entry );
@@ -369,6 +370,8 @@ void UniverseMaker::build_universes(
       }
 
     } // reco bins
+
+    first = false;
 
   } // TChain entries
 

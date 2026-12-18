@@ -606,7 +606,12 @@ void CrossSectionExtractor::prepare_predictions(
         }
       }
       else {
-        throw std::runtime_error( "Unrecognized universe specifier" );
+        try {
+          univ = &syst_->get_universe( univ_name );
+        }
+        catch ( const std::out_of_range& ) {
+          throw std::runtime_error( "Unrecognized universe specifier" );
+        }
       }
 
       pred = new UniverseTrueEvents( num_bins, name, *univ );

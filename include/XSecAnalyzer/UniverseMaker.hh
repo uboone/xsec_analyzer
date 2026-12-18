@@ -17,6 +17,7 @@
 #include "TH2D.h"
 #include "TChain.h"
 #include "TTreeFormula.h"
+#include "TRandom3.h"
 
 // XSecAnalyzer includes
 #include "XSecAnalyzer/WeightHandler.hh"
@@ -127,7 +128,10 @@ inline void apply_cv_correction_weights( const std::string& wgt_name,
     // BNB: No extra weight factors needed (Q: is this correct? shouldn't tune_weight be applied?)
     return;
   }
-  else throw std::runtime_error( "Unrecognized weight name: " + wgt_name );
+  else {
+    return;
+  }
+  //else throw std::runtime_error( "Unrecognized weight name: " + wgt_name );
 }
 
 // Enum used to label bin types in true space

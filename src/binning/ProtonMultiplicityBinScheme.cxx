@@ -11,8 +11,8 @@ void ProtonMultiplicityBinScheme::DefineBlocks() {
   ntuple_ttree_name_ = "stv_tree";
 
   // Run numbers to use when plotting migration matrices
-  //runs_to_use_ = { 1, 2, 3, 40, 41, 42, 43, 5 };
-  runs_to_use_ = { 1 };
+  runs_to_use_ = { 1, 2, 3, 4, 5 };
+  //runs_to_use_ = { 1 };
 
   // Prefix for the output bin and slice configuration text files
   out_config_prefix_ = "proton_multiplicity_";
@@ -24,10 +24,38 @@ void ProtonMultiplicityBinScheme::DefineBlocks() {
   out_tdir_name_ = "proton_multiplicity";
 
   // Signal definition and selection branch names
+  //std::string signal = selection_name_ + "_" + "mc_vertex_in_FV";
+  //std::string selection = selection_name_ + "_" + "reco_vertex_in_FV";
   std::string signal = selection_name_ + "_" + "MC_Signal";
   std::string selection = selection_name_ + "_" + "Selected";
   //std::string signal = "MC_Signal";
   //std::string selection = "Selected";
+
+  // Test block
+  /* std::vector< double > BLOCK_BIN_EDGES = { -10000.0, 10000.0 };
+
+  std::string block_true_branchexpr = "CC1muNp0piEnriched_true_e_had_vis;GeV";
+  std::string block_reco_branchexpr = "CC1muNp0piEnriched_reco_e_had_vis;GeV";
+  std::string block_title = "E_{avail};GeV";
+  std::string block_textitle = "E_{avail};GeV";
+
+  Block1D* bt = new Block1D(block_true_branchexpr, block_title, block_textitle, BLOCK_BIN_EDGES, signal, kSignalTrueBin);
+  Block1D* br = new Block1D(block_reco_branchexpr, block_title, block_textitle, BLOCK_BIN_EDGES, selection, kOrdinaryRecoBin);
+
+  vect_block.emplace_back( bt, br ); */
+
+  // Block 0: proton multiplicity (1D block)
+  /* std::vector< double > BLOCK_0_BIN_EDGES = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
+
+  std::string block0_true_branchexpr = "Sum$(CC1muNp0piEnriched_true_p3_p_vec.Mag() > 0.25);";
+  std::string block0_reco_branchexpr = "Sum$(CC1muNp0piEnriched_reco_p3_p_vec.Mag() > 0.25);";
+  std::string block0_title = "p_{mult};";
+  std::string block0_textitle = "p_{mult};";
+
+  Block1D* b0t = new Block1D(block0_true_branchexpr, block0_title, block0_textitle, BLOCK_0_BIN_EDGES, signal, kSignalTrueBin);
+  Block1D* b0r = new Block1D(block0_reco_branchexpr, block0_title, block0_textitle, BLOCK_0_BIN_EDGES, selection, kOrdinaryRecoBin);
+
+  vect_block.emplace_back( b0t, b0r ); */
 
   /* -------------------------------------------------------------------------- */
   /*                          Analysis bin definitions                          */
@@ -35,7 +63,7 @@ void ProtonMultiplicityBinScheme::DefineBlocks() {
   
   // Define the blocks of bins in both true and reco space
 
-  /* // Block 1: proton multiplicity in slices of leading proton momentum (2D block)
+  // Block 1: proton multiplicity in slices of leading proton momentum (2D block)
 
   std::map< double, std::vector<double> > BLOCK_1_BIN_EDGES = {
 
@@ -89,11 +117,11 @@ void ProtonMultiplicityBinScheme::DefineBlocks() {
 
   std::map< double, std::vector<double> > BLOCK_3_BIN_EDGES = {
 
-    { 0.050, { 1, 2, 10} },
+    { 0.030, { 1, 2, 10} }, // lower limit determined by leading proton momentum cut
     { 0.125, { 1, 2, 3, 10} },
     { 0.285, { 1, 2, 3, 10} },
     { 0.400, { 1, 2, 3, 4, 10} },
-    { 1.000, { 1, 2, 3, 4, 10} },
+    { 10.00, { 1, 2, 3, 4, 10} },
   
   }; // version in technote (uncertainty opt.)
 
@@ -275,7 +303,7 @@ void ProtonMultiplicityBinScheme::DefineBlocks() {
   Block2D* b11t = new Block2D(block11_true_branchexpr, block11_title, block11_textitle, BLOCK_11_BIN_EDGES, signal, kSignalTrueBin);
   Block2D* b11r = new Block2D(block11_reco_branchexpr, block11_title, block11_textitle, BLOCK_11_BIN_EDGES, selection, kOrdinaryRecoBin);
 
-  vect_block.emplace_back( b11t, b11r ); */
+  vect_block.emplace_back( b11t, b11r );
 
   /* -------------------------------------------------------------------------- */
   /*                                1D bin blocks                               */
@@ -394,7 +422,7 @@ void ProtonMultiplicityBinScheme::DefineBlocks() {
     " && " + selection_name_ + "_no_reco_showers && " + selection_name_ + "_muon_passed_mom_cuts"
     " && " + selection_name_ + "_has_p_candidate && " + selection_name_ + "_protons_contained"
     " && " + selection_name_ + "_lead_p_passed_mom_cuts"
-    " && !" + selection_name_ + "_passed_proton_pid_cut"; */
+    " && !" + selection_name_ + "_passed_proton_pid_cut";
 
   const std::string COMBINED_SIDEBAND_SELECTION = 
     "CC1muNp0piEnriched_pfp_starts_in_PCV && "
@@ -427,7 +455,7 @@ void ProtonMultiplicityBinScheme::DefineBlocks() {
   std::string block1_title = "p_{l_{1}};GeV/c;p_{mult};";
   std::string block1_textitle = "p_{l_{1}};GeV/c;p_{mult};";
 
-  Block2D* b1s = new Block2D(block1_reco_branchexpr, block1_title, block1_textitle, BLOCK_1_BIN_EDGES, COMBINED_SIDEBAND_SELECTION, kSidebandRecoBin);
+  Block2D* b1s = new Block2D(block1_reco_branchexpr, block1_title, block1_textitle, BLOCK_1_BIN_EDGES, CCNPI_SIDEBAND_SELECTION, kSidebandRecoBin);
 
   vect_sideband.emplace_back( b1s );
 
@@ -449,7 +477,7 @@ void ProtonMultiplicityBinScheme::DefineBlocks() {
   std::string block2_title = "cos #theta_{l_{1}#mu};;p_{mult};";
   std::string block2_textitle = "\\cos \\theta_{l_{1}\\mu};;p_{mult};";
 
-  Block2D* b2s = new Block2D(block2_reco_branchexpr, block2_title, block2_textitle, BLOCK_2_BIN_EDGES, COMBINED_SIDEBAND_SELECTION, kSidebandRecoBin);
+  Block2D* b2s = new Block2D(block2_reco_branchexpr, block2_title, block2_textitle, BLOCK_2_BIN_EDGES, CCNPI_SIDEBAND_SELECTION, kSidebandRecoBin);
 
   vect_sideband.emplace_back( b2s );
 
@@ -457,11 +485,11 @@ void ProtonMultiplicityBinScheme::DefineBlocks() {
 
   std::map< double, std::vector<double> > BLOCK_3_BIN_EDGES = {
 
-    { 0.050, { 1, 2, 10} },
+    { 0.030, { 1, 2, 10} },
     { 0.125, { 1, 2, 3, 10} },
     { 0.285, { 1, 2, 3, 10} },
     { 0.400, { 1, 2, 3, 4, 10} },
-    { 1.000, { 1, 2, 3, 4, 10} },
+    { 10.00, { 1, 2, 3, 4, 10} },
   
   };
 
@@ -469,7 +497,7 @@ void ProtonMultiplicityBinScheme::DefineBlocks() {
   std::string block3_title = "E_{avail};GeV;p_{mult};";
   std::string block3_textitle = "E_{avail};GeV;p_{mult};";
 
-  Block2D* b3s = new Block2D(block3_reco_branchexpr, block3_title, block3_textitle, BLOCK_3_BIN_EDGES, COMBINED_SIDEBAND_SELECTION, kSidebandRecoBin);
+  Block2D* b3s = new Block2D(block3_reco_branchexpr, block3_title, block3_textitle, BLOCK_3_BIN_EDGES, CCNPI_SIDEBAND_SELECTION, kSidebandRecoBin);
 
   vect_sideband.emplace_back( b3s );
 
@@ -489,7 +517,7 @@ void ProtonMultiplicityBinScheme::DefineBlocks() {
   std::string block4_title = "p_{mult};;p_{l_{1}};GeV/c";
   std::string block4_textitle = "p_{mult};;p_{l_{1}};GeV/c";
 
-  Block2D* b4s = new Block2D(block4_reco_branchexpr, block4_title, block4_textitle, BLOCK_4_BIN_EDGES, COMBINED_SIDEBAND_SELECTION, kSidebandRecoBin);
+  Block2D* b4s = new Block2D(block4_reco_branchexpr, block4_title, block4_textitle, BLOCK_4_BIN_EDGES, CCNPI_SIDEBAND_SELECTION, kSidebandRecoBin);
 
   vect_sideband.emplace_back( b4s );
 
@@ -509,7 +537,7 @@ void ProtonMultiplicityBinScheme::DefineBlocks() {
   std::string block5_title = "p_{mult};;p_{l_{2}};GeV/c";
   std::string block5_textitle = "p_{mult};;p_{l_{2}};GeV/c";
 
-  Block2D* b5s = new Block2D(block5_reco_branchexpr, block5_title, block5_textitle, BLOCK_5_BIN_EDGES, COMBINED_SIDEBAND_SELECTION, kSidebandRecoBin);
+  Block2D* b5s = new Block2D(block5_reco_branchexpr, block5_title, block5_textitle, BLOCK_5_BIN_EDGES, CCNPI_SIDEBAND_SELECTION, kSidebandRecoBin);
 
   vect_sideband.emplace_back( b5s );
 
@@ -528,7 +556,7 @@ void ProtonMultiplicityBinScheme::DefineBlocks() {
   std::string block6_title = "p_{mult};;p_{l_{3}};GeV/c";
   std::string block6_textitle = "p_{mult};;p_{l_{3}};GeV/c";
 
-  Block2D* b6s = new Block2D(block6_reco_branchexpr, block6_title, block6_textitle, BLOCK_6_BIN_EDGES, COMBINED_SIDEBAND_SELECTION, kSidebandRecoBin);
+  Block2D* b6s = new Block2D(block6_reco_branchexpr, block6_title, block6_textitle, BLOCK_6_BIN_EDGES, CCNPI_SIDEBAND_SELECTION, kSidebandRecoBin);
 
   vect_sideband.emplace_back( b6s );
 
@@ -546,7 +574,7 @@ void ProtonMultiplicityBinScheme::DefineBlocks() {
   std::string block7_title = "p_{mult};;p_{l_{4}};GeV/c";
   std::string block7_textitle = "p_{mult};;p_{l_{4}};GeV/c";
 
-  Block2D* b7s = new Block2D(block7_reco_branchexpr, block7_title, block7_textitle, BLOCK_7_BIN_EDGES, COMBINED_SIDEBAND_SELECTION, kSidebandRecoBin);
+  Block2D* b7s = new Block2D(block7_reco_branchexpr, block7_title, block7_textitle, BLOCK_7_BIN_EDGES, CCNPI_SIDEBAND_SELECTION, kSidebandRecoBin);
 
   vect_sideband.emplace_back( b7s );
 
@@ -566,7 +594,7 @@ void ProtonMultiplicityBinScheme::DefineBlocks() {
   std::string block8_title = "p_{mult};;cos #theta_{l_{1}#mu};";
   std::string block8_textitle = "p_{mult};;\\cos \\theta_{l_{1}\\mu};";
 
-  Block2D* b8s = new Block2D(block8_reco_branchexpr, block8_title, block8_textitle, BLOCK_8_BIN_EDGES, COMBINED_SIDEBAND_SELECTION, kSidebandRecoBin);
+  Block2D* b8s = new Block2D(block8_reco_branchexpr, block8_title, block8_textitle, BLOCK_8_BIN_EDGES, CCNPI_SIDEBAND_SELECTION, kSidebandRecoBin);
 
   vect_sideband.emplace_back( b8s );
 
@@ -586,7 +614,7 @@ void ProtonMultiplicityBinScheme::DefineBlocks() {
   std::string block9_title = "p_{mult};;cos #theta_{l_{2}#mu};";
   std::string block9_textitle = "p_{mult};;\\cos \\theta_{l_{2}\\mu};";
 
-  Block2D* b9s = new Block2D(block9_reco_branchexpr, block9_title, block9_textitle, BLOCK_9_BIN_EDGES, COMBINED_SIDEBAND_SELECTION, kSidebandRecoBin);
+  Block2D* b9s = new Block2D(block9_reco_branchexpr, block9_title, block9_textitle, BLOCK_9_BIN_EDGES, CCNPI_SIDEBAND_SELECTION, kSidebandRecoBin);
 
   vect_sideband.emplace_back( b9s );
 
@@ -605,7 +633,7 @@ void ProtonMultiplicityBinScheme::DefineBlocks() {
   std::string block10_title = "p_{mult};;cos #theta_{l_{3}#mu};";
   std::string block10_textitle = "p_{mult};;\\cos \\theta_{l_{3}\\mu};";
 
-  Block2D* b10s = new Block2D(block10_reco_branchexpr, block10_title, block10_textitle, BLOCK_10_BIN_EDGES, COMBINED_SIDEBAND_SELECTION, kSidebandRecoBin);
+  Block2D* b10s = new Block2D(block10_reco_branchexpr, block10_title, block10_textitle, BLOCK_10_BIN_EDGES, CCNPI_SIDEBAND_SELECTION, kSidebandRecoBin);
 
   vect_sideband.emplace_back( b10s );
 
@@ -623,9 +651,9 @@ void ProtonMultiplicityBinScheme::DefineBlocks() {
   std::string block11_title = "p_{mult};;cos #theta_{l_{4}#mu};";
   std::string block11_textitle = "p_{mult};;\\cos \\theta_{l_{4}\\mu};";
 
-  Block2D* b11s = new Block2D(block11_reco_branchexpr, block11_title, block11_textitle, BLOCK_11_BIN_EDGES, COMBINED_SIDEBAND_SELECTION, kSidebandRecoBin);
+  Block2D* b11s = new Block2D(block11_reco_branchexpr, block11_title, block11_textitle, BLOCK_11_BIN_EDGES, CCNPI_SIDEBAND_SELECTION, kSidebandRecoBin);
 
-  vect_sideband.emplace_back( b11s );
+  vect_sideband.emplace_back( b11s ); */
 
   /* -------------------------------------------------------------------------- */
   /*                            Background categories                           */

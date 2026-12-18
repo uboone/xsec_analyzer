@@ -17,6 +17,7 @@
 // XSecAnalyzer includes
 #include "FilePropertiesManager.hh"
 #include "UniverseMaker.hh"
+#include "MatrixUtils.hh"
 
 #include "Selections/SelectionBase.hh"
 #include "Selections/SelectionFactory.hh"
@@ -162,6 +163,10 @@ class SystematicsCalculator {
       return *rw_universes_.at( CV_UNIV_NAME ).front();
     }
 
+    const Universe& get_universe( const std::string univ_name ) const {
+      return *rw_universes_.at( univ_name ).front();
+    }
+
     const std::unique_ptr< Universe >& fake_data_universe() const {
       return fake_data_universe_;
     }
@@ -184,7 +189,12 @@ class SystematicsCalculator {
     std::unique_ptr< TMatrixD > get_smearceptance_matrix(
       const Universe& univ ) const;
 
+    std::unique_ptr< TMatrixD > get_smearceptance_matrix(
+      const std::string univ_name ) const;
+
     std::unique_ptr< TMatrixD > get_cv_true_signal() const;
+
+    std::unique_ptr< TMatrixD > get_fake_true_signal() const;
 
     // Returns the expected background in each ordinary reco bin (including
     // both EXT and the central-value MC prediction for beam-correlated
@@ -274,6 +284,7 @@ class SystematicsCalculator {
 
     // Central value universe name
     const std::string CV_UNIV_NAME = "weight_TunedCentralValue_UBGenie";
+    const std::string ALT_UNIV_NAME = "weight_neut";
 
     // Beginning of the subdirectory name for the TDirectoryFile containing the
     // POT-summed histograms for the various universes across all analysis
@@ -334,4 +345,6 @@ class SystematicsCalculator {
     /// get_measured_events()
     MeasurementMode measurement_mode_ = MeasurementMode::RealData;
     //MeasurementMode measurement_mode_ = MeasurementMode::ClosureTest;
+
+    void dump_true_mc_stat_covariance( const std::string& filename ) const;
 };

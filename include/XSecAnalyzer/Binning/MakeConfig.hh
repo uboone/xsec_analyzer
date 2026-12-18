@@ -41,7 +41,7 @@ class MakeConfig {
     // the full dataset is analyzed.
     //
     // Full dataset
-    static constexpr double EXPECTED_POT = 1.1528e21;
+    static constexpr double EXPECTED_POT = 1.301e21;
 
     // Number of true bins to use when plotting true distributions in a given
     // reco bin
@@ -91,6 +91,7 @@ class MakeConfig {
     void make_res_plots( std::istream& in_file,
         const std::set<int>& runs,
         const std::string& universe_branch_name = "TunedCentralValue_UBGenie",
+        //const std::string& universe_branch_name = "gibuu",
         size_t universe_index = 0u,
         bool show_smear_numbers = false,
         const std::string& str_title = "<title>",
