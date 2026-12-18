@@ -5,6 +5,7 @@
 
 // STV analysis includes
 #include "SystematicsCalculator.hh"
+#include "BayesMCStatsCalculator.hh"
 
 // Calculates covariance matrices describing the uncertainty on the reco-space
 // event counts. Uses a default "recipe" (represented by the default enum value
@@ -38,11 +39,24 @@ class MCC9SystematicsCalculator : public SystematicsCalculator {
     inline void set_syst_mode( SystMode mode )
       { syst_mode_ = mode; }
 
+    void set_use_bayesian_mc_stat( bool use )
+      { use_bayesian_mc_stat_ = use; }
+
   protected:
 
     // Default to using the standard recipe of calculating covariance matrix
     // elements for a cross-section measurement
     SystMode syst_mode_ = SystMode::ForXSec;
+
+  private:
+
+    bool use_bayesian_mc_stat_ = false;
+
+    mutable bool bayesian_mc_stat_ready_ = false;
+    mutable std::unique_ptr< TMatrixD > bayesian_mc_stat_cov_;
+
+    // Called lazily on first use
+    void precompute_bayesian_mc_stat_covariance() const;
 
 };
 
@@ -350,9 +364,121 @@ double MCC9SystematicsCalculator::evaluate_observable( const Universe& univ,
   return reco_bin_events;
 }
 
+void MCC9SystematicsCalculator::precompute_bayesian_mc_stat_covariance() const
+{
+  const auto& cv = this->cv_universe();
+  const size_t NR = reco_bins_.size();
+
+  std::cout << "Computing Bayesian MC stat covariance\n"
+            << "  reco bins = " << NR << std::endl;
+
+  // Step 1: Bayesian diagonal variance per reco bin
+  // Each reco bin is treated as a single Bayes component. The mean is
+  // the CV predicted count. The variance comes from hist_reco2d_.
+
+  std::vector<double> bayes_diag( NR, 0. );
+  std::vector<double> gauss_diag( NR, 0. );
+
+  for ( size_t rb = 0; rb < NR; ++rb ) {
+
+    // CV prediction in this reco bin
+    double meas = this->evaluate_observable( cv, rb );
+
+    // Gaussian variance from hist_reco2d_ Sumw2 (diagonal element).
+    double err = cv.hist_reco2d_->GetBinError( rb + 1, rb + 1 );
+    double sigma2 = err * err;
+
+    // Store Gaussian diagonal for correlation rescaling later
+    gauss_diag[rb] = sigma2;
+
+    // Build Bayesian posterior
+    BayesMCStatsCalculator bayes;
+    bool has_component = false;
+
+    if ( meas == 0. ) {
+      // Zero observed count. If sigma2 > 0, there were events with
+      // nonzero weight that could have contributed but didn't (e.g.,
+      // weighted events that all ended up in other bins). Use sigma2
+      // to set the scale of the exponential posterior.
+      if ( sigma2 > 0. ) {
+        double eff_w = std::sqrt( sigma2 );
+        bayes.add_meas_component( 0., 0., eff_w );
+        has_component = true;
+      }
+    }
+    else if ( meas > 0. ) {
+      bayes.add_meas_component( meas, sigma2, 1. );
+      has_component = true;
+    }
+
+    if ( has_component ) {
+      bayes.do_convolution();
+      double var = bayes.get_covariance();
+      if ( std::isnan(var) || std::isinf(var) ) {
+        var = bayes.get_covariance_mc();
+      }
+      if ( std::isnan(var) || std::isinf(var) || var < 0. ) {
+        var = sigma2; // fall back to Gaussian
+      }
+      bayes_diag[rb] = var;
+    }
+    else {
+      // No valid Bayesian component — use Gaussian as-is
+      bayes_diag[rb] = sigma2;
+    }
+  }
+
+  // Step 2: Build full covariance matrix
+  // Diagonal: Bayesian variance
+  // Off-diagonal: rho_Gauss(a,b) * sqrt( Var_Bayes(a) * Var_Bayes(b) )
+  // Same strategy as WC convert_wiener_sim.C, but using hist_reco2d_
+  // for the exact Gaussian covariance instead of a bootstrapped estimate.
+
+  bayesian_mc_stat_cov_ = std::make_unique< TMatrixD >( NR, NR );
+
+  for ( size_t a = 0; a < NR; ++a ) {
+
+    (*bayesian_mc_stat_cov_)( a, a ) = bayes_diag[a];
+
+    for ( size_t b = a + 1; b < NR; ++b ) {
+
+      // Gaussian off-diagonal from hist_reco2d_ Sumw2
+      double gauss_err_ab = cv.hist_reco2d_->GetBinError( a+1, b+1 );
+      double gauss_cov_ab = gauss_err_ab * gauss_err_ab;
+
+      // Gaussian correlation coefficient
+      double rho = 0.;
+      if ( gauss_diag[a] > 0. && gauss_diag[b] > 0. ) {
+        rho = gauss_cov_ab
+              / std::sqrt( gauss_diag[a] * gauss_diag[b] );
+        rho = std::max( -1., std::min( 1., rho ) );
+      }
+
+      // Rescale with Bayesian diagonals
+      double bayes_cov_ab = rho
+        * std::sqrt( bayes_diag[a] * bayes_diag[b] );
+
+      (*bayesian_mc_stat_cov_)( a, b ) = bayes_cov_ab;
+      (*bayesian_mc_stat_cov_)( b, a ) = bayes_cov_ab;
+    }
+  }
+
+  bayesian_mc_stat_ready_ = true;
+}
+
 double MCC9SystematicsCalculator::evaluate_mc_stat_covariance(
   const Universe& univ, int reco_bin_a, int reco_bin_b ) const
 {
+  if ( use_bayesian_mc_stat_ ) {
+    // Lazy precomputation: runs once, then all subsequent calls
+    // just look up the cached value
+    if ( !bayesian_mc_stat_ready_ ) {
+      this->precompute_bayesian_mc_stat_covariance();
+    }
+    return (*bayesian_mc_stat_cov_)( reco_bin_a, reco_bin_b );
+  }
+
+  // Default Gaussian
   // ROOT histograms use one-based bin indices, so I correct for that here.
   // Note that using the bin error (rather than the bin contents) enables a
   // correct treatment for weighted events provided TH1::Sumw2() was called
